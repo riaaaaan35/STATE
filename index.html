@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5f4ee">
+<title>STATE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ee;color:#303a34;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+header{padding:32px 22px 18px;border-bottom:1px solid #d4d8ce}
+h1{font-size:38px;letter-spacing:9px;margin:10px 0;font-weight:400}
+h2{font-size:21px;font-weight:500}
+small{color:#788376;letter-spacing:1px}
+p{line-height:1.8;font-size:14px}
+main{max-width:650px;margin:auto;padding:20px 20px 130px}
+nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:#f5f4ee;border-top:1px solid #cbd2c7;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:#788376;border:0;font-size:11px;padding:17px 2px}
+nav button.active{color:#304e39;font-weight:bold;background:#e2e8dc}
+input,textarea,select{width:100%;padding:13px;margin:5px 0 12px;border:1px solid #cbd2c7;border-radius:8px;background:#fff;font-size:16px;color:#303a34}
+textarea{min-height:75px;resize:vertical}
+label{font-size:12px;color:#667565}
+button{cursor:pointer;font-size:14px}
+.primary{width:100%;padding:14px;border:0;border-radius:8px;background:#405b48;color:white;margin:6px 0 18px}
+.card{background:#fff;border:1px solid #d9ded4;border-radius:12px;padding:17px;margin:12px 0}
+.formula{font-family:Georgia,serif;font-size:24px;padding:18px;background:#e5eadf;border-radius:8px;margin-bottom:18px}
+.arrow{color:#758d76;padding:8px 0}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{border:1px solid #cbd2c7;background:#f5f4ee;border-radius:6px;padding:9px;color:#405b48}
+.done{opacity:.65;background:#e5eadf}
+.note{font-size:12px;color:#788376}
+.tag{font-size:10px;letter-spacing:2px;color:#788376}
+.branch{border-left:2px solid #8ca38b;padding-left:12px;margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+<small>LIFE TRANSFORMATION SYSTEM</small>
+<h1>STATE</h1>
+<p>時間を管理せず、存在を設計する。</p>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const key="state-life-v1";
+const defaults={self:[],functions:[],tasks:[],variables:[],logs:[]};
+let data;
+try{data=JSON.parse(localStorage.getItem(key))||defaults}catch(e){data=defaults}
+let page="tasks";
+let editing=null;
+const pages=[
+["self","自己設計"],
+["functions","数式"],
+["tasks","状態変換"],
+["variables","未知数"],
+["logs","観測"]
+];
+const titles={
+self:["01 / SPECIFICATION","自己設計図","私はどのような存在でありたいか。"],
+functions:["02 / FUNCTION LIBRARY","数式ライブラリー","行動とは、状態を変換する演算子である。"],
+tasks:["03 / TRANSFORMATION","状態変換マップ","時間ではなく、実現する変化を選ぶ。"],
+variables:["04 / UNKNOWN VARIABLES","未確定変数","他者の数式を待つために、自分の数式を停止しない。"],
+logs:["05 / OBSERVATION","変化の観測記録","何時間ではなく、何が変化したか。"]
+};
+const fields={
+self:[["name","設計する変数"],["before","現在の状態"],["after","望む状態"]],
+functions:[["name","数式・行動の名前"],["before","変換前"],["after","変換後"]],
+tasks:[["name","実行する数式"],["before","変換前の状態"],["after","望む変換結果"],["memo","同期座標・期限（任意）"]],
+variables:[["name","未知数 X"],["yes","X = YES の場合"],["no","X = NO の場合"],["independent","結果に依存せず実行できる数式"],["memo","自分を守る条件・期限"]],
+logs:[["name","観測した変化"],["before","獲得したもの"],["after","経験した幸福"],["memo","回復・気づき"]]
+};
+function esc(s){
+return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function save(){
+try{localStorage.setItem(key,JSON.stringify(data))}
+catch(e){alert("保存できませんでした。ブラウザの設定を確認してください。")}
+}
+function go(p){page=p;editing=null;render();window.scrollTo(0,0)}
+function add(){
+const obj=editing===null?{id:Date.now(),done:false}:data[page][editing];
+for(const [k] of fields[page])obj[k]=document.getElementById("f-"+k).value.trim();
+if(!obj.name){alert("名前を入力してください");return}
+if(editing===null)data[page].push(obj);
+editing=null;save();render();
+}
+function edit(i){editing=i;render();window.scrollTo(0,0)}
+function removeItem(i){
+if(confirm("この記録を削除しますか？")){
+data[page].splice(i,1);editing=null;save();render();
+}}
+function toggle(i){data.tasks[i].done=!data.tasks[i].done;save();render()}
+function resolve(i,v){data.variables[i].result=v;save();render()}
+function useFunction(i){
+const f=data.functions[i];
+data.tasks.push({id:Date.now(),name:f.name,before:f.before,after:f.after,done:false});
+save();go("tasks");
+}
+function render(){
+document.getElementById("nav").innerHTML=pages.map(([p,n])=>`<button class="${page===p?"active":""}" onclick="go('${p}')">${n}</button>`).join("");
+const t=titles[page];
+const item=editing===null?{}:data[page][editing];
+let html=`<small>${t[0]}</small><h2>${t[1]}</h2><p>${t[2]}</p>`;
+if(page==="tasks"){
+const n=data.tasks.filter(x=>x.done).length;
+html+=`<div class="formula">S′ = F(S)<p>変換完了 ${n} / ${data.tasks.length}</p></div>`;
+}
+if(page==="variables")html+=`<div class="formula">X ∈ { YES, NO }</div>`;
+if(page==="logs")html+=`<div class="formula">ΔS = S′ − S</div>`;
+html+=`<div class="card"><small>${editing===null?"NEW ENTRY":"EDIT ENTRY"}</small><br><br>`;
+for(const [k,l] of fields[page]){
+html+=`<label>${l}</label>`;
+if(k==="name")html+=`<input id="f-${k}" value="${esc(item[k])}">`;
+else html+=`<textarea id="f-${k}">${esc(item[k])}</textarea>`;
+}
+html+=`<button class="primary" onclick="add()">${editing===null?"＋ 登録する":"変更を保存"}</button></div>`;
+for(let i=0;i<data[page].length;i++){
+const x=data[page][i];
+html+=`<div class="card ${x.done?"done":""}"><span class="tag">${page==="variables"?"VARIABLE":"STATE"} ${String(i+1).padStart(2,"0")}</span><h2>${esc(x.name)}</h2>`;
+if(page==="variables"){
+html+=`<div class="branch"><small>IF YES</small><p>${esc(x.yes)}</p></div><div class="branch"><small>IF NO</small><p>${esc(x.no)}</p></div><small>独立して実行する数式</small><p>${esc(x.independent)}</p><small>自分の条件</small><p>${esc(x.memo)}</p><p>結果：${esc(x.result||"未確定")}</p><div class="actions"><button onclick="resolve(${i},'YES')">YES</button><button onclick="resolve(${i},'NO')">NO</button><button onclick="resolve(${i},'未確定')">未確定</button></div>`;
+}else{
+html+=`<small>${page==="logs"?"獲得":"BEFORE"}</small><p>${esc(x.before)}</p><div class="arrow">↓</div><small>${page==="logs"?"幸福":"AFTER"}</small><p>${esc(x.after)}</p><p class="note">${esc(x.memo)}</p>`;
+}
+html+=`<div class="actions">`;
+if(page==="tasks")html+=`<button onclick="toggle(${i})">${x.done?"↶ 未完了に戻す":"✓ 変換完了"}</button>`;
+if(page==="functions")html+=`<button onclick="useFunction(${i})">数式を実行する</button>`;
+html+=`<button onclick="edit(${i})">編集</button><button onclick="removeItem(${i})">削除</button></div></div>`;
+}
+html+=`<p class="note">記録はこのブラウザ内に保存されます。</p><p class="note">STATE — Design your existence.</p>`;
+document.getElementById("app").innerHTML=html;
+}
+render();
+</script>
+</body>
+</html>
