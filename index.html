@@ -1,138 +1,22 @@
-
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f5f4ee">
-<title>STATE</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f4ee;color:#303a34;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-header{padding:32px 22px 18px;border-bottom:1px solid #d4d8ce}
-h1{font-size:38px;letter-spacing:9px;margin:10px 0;font-weight:400}
-h2{font-size:21px;font-weight:500}
-small{color:#788376;letter-spacing:1px}
-p{line-height:1.8;font-size:14px}
-main{max-width:650px;margin:auto;padding:20px 20px 130px}
-nav{position:fixed;bottom:0;left:0;width:100%;display:flex;background:#f5f4ee;border-top:1px solid #cbd2c7;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:#788376;border:0;font-size:11px;padding:17px 2px}
-nav button.active{color:#304e39;font-weight:bold;background:#e2e8dc}
-input,textarea,select{width:100%;padding:13px;margin:5px 0 12px;border:1px solid #cbd2c7;border-radius:8px;background:#fff;font-size:16px;color:#303a34}
-textarea{min-height:75px;resize:vertical}
-label{font-size:12px;color:#667565}
-button{cursor:pointer;font-size:14px}
-.primary{width:100%;padding:14px;border:0;border-radius:8px;background:#405b48;color:white;margin:6px 0 18px}
-.card{background:#fff;border:1px solid #d9ded4;border-radius:12px;padding:17px;margin:12px 0}
-.formula{font-family:Georgia,serif;font-size:24px;padding:18px;background:#e5eadf;border-radius:8px;margin-bottom:18px}
-.arrow{color:#758d76;padding:8px 0}
-.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.actions button{border:1px solid #cbd2c7;background:#f5f4ee;border-radius:6px;padding:9px;color:#405b48}
-.done{opacity:.65;background:#e5eadf}
-.note{font-size:12px;color:#788376}
-.tag{font-size:10px;letter-spacing:2px;color:#788376}
-.branch{border-left:2px solid #8ca38b;padding-left:12px;margin:12px 0}
-</style>
-</head>
-<body>
-<header>
-<small>LIFE TRANSFORMATION SYSTEM</small>
-<h1>STATE</h1>
-<p>時間を管理せず、存在を設計する。</p>
-</header>
-<main id="app"></main>
-<nav id="nav"></nav>
-<script>
-const key="state-life-v1";
-const defaults={self:[],functions:[],tasks:[],variables:[],logs:[]};
-let data;
-try{data=JSON.parse(localStorage.getItem(key))||defaults}catch(e){data=defaults}
-let page="tasks";
-let editing=null;
-const pages=[
-["self","自己設計"],
-["functions","数式"],
-["tasks","状態変換"],
-["variables","未知数"],
-["logs","観測"]
-];
-const titles={
-self:["01 / SPECIFICATION","自己設計図","私はどのような存在でありたいか。"],
-functions:["02 / FUNCTION LIBRARY","数式ライブラリー","行動とは、状態を変換する演算子である。"],
-tasks:["03 / TRANSFORMATION","状態変換マップ","時間ではなく、実現する変化を選ぶ。"],
-variables:["04 / UNKNOWN VARIABLES","未確定変数","他者の数式を待つために、自分の数式を停止しない。"],
-logs:["05 / OBSERVATION","変化の観測記録","何時間ではなく、何が変化したか。"]
-};
-const fields={
-self:[["name","設計する変数"],["before","現在の状態"],["after","望む状態"]],
-functions:[["name","数式・行動の名前"],["before","変換前"],["after","変換後"]],
-tasks:[["name","実行する数式"],["before","変換前の状態"],["after","望む変換結果"],["memo","同期座標・期限（任意）"]],
-variables:[["name","未知数 X"],["yes","X = YES の場合"],["no","X = NO の場合"],["independent","結果に依存せず実行できる数式"],["memo","自分を守る条件・期限"]],
-logs:[["name","観測した変化"],["before","獲得したもの"],["after","経験した幸福"],["memo","回復・気づき"]]
-};
-function esc(s){
-return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function save(){
-try{localStorage.setItem(key,JSON.stringify(data))}
-catch(e){alert("保存できませんでした。ブラウザの設定を確認してください。")}
-}
-function go(p){page=p;editing=null;render();window.scrollTo(0,0)}
-function add(){
-const obj=editing===null?{id:Date.now(),done:false}:data[page][editing];
-for(const [k] of fields[page])obj[k]=document.getElementById("f-"+k).value.trim();
-if(!obj.name){alert("名前を入力してください");return}
-if(editing===null)data[page].push(obj);
-editing=null;save();render();
-}
-function edit(i){editing=i;render();window.scrollTo(0,0)}
-function removeItem(i){
-if(confirm("この記録を削除しますか？")){
-data[page].splice(i,1);editing=null;save();render();
-}}
-function toggle(i){data.tasks[i].done=!data.tasks[i].done;save();render()}
-function resolve(i,v){data.variables[i].result=v;save();render()}
-function useFunction(i){
-const f=data.functions[i];
-data.tasks.push({id:Date.now(),name:f.name,before:f.before,after:f.after,done:false});
-save();go("tasks");
-}
-function render(){
-document.getElementById("nav").innerHTML=pages.map(([p,n])=>`<button class="${page===p?"active":""}" onclick="go('${p}')">${n}</button>`).join("");
-const t=titles[page];
-const item=editing===null?{}:data[page][editing];
-let html=`<small>${t[0]}</small><h2>${t[1]}</h2><p>${t[2]}</p>`;
-if(page==="tasks"){
-const n=data.tasks.filter(x=>x.done).length;
-html+=`<div class="formula">S′ = F(S)<p>変換完了 ${n} / ${data.tasks.length}</p></div>`;
-}
-if(page==="variables")html+=`<div class="formula">X ∈ { YES, NO }</div>`;
-if(page==="logs")html+=`<div class="formula">ΔS = S′ − S</div>`;
-html+=`<div class="card"><small>${editing===null?"NEW ENTRY":"EDIT ENTRY"}</small><br><br>`;
-for(const [k,l] of fields[page]){
-html+=`<label>${l}</label>`;
-if(k==="name")html+=`<input id="f-${k}" value="${esc(item[k])}">`;
-else html+=`<textarea id="f-${k}">${esc(item[k])}</textarea>`;
-}
-html+=`<button class="primary" onclick="add()">${editing===null?"＋ 登録する":"変更を保存"}</button></div>`;
-for(let i=0;i<data[page].length;i++){
-const x=data[page][i];
-html+=`<div class="card ${x.done?"done":""}"><span class="tag">${page==="variables"?"VARIABLE":"STATE"} ${String(i+1).padStart(2,"0")}</span><h2>${esc(x.name)}</h2>`;
-if(page==="variables"){
-html+=`<div class="branch"><small>IF YES</small><p>${esc(x.yes)}</p></div><div class="branch"><small>IF NO</small><p>${esc(x.no)}</p></div><small>独立して実行する数式</small><p>${esc(x.independent)}</p><small>自分の条件</small><p>${esc(x.memo)}</p><p>結果：${esc(x.result||"未確定")}</p><div class="actions"><button onclick="resolve(${i},'YES')">YES</button><button onclick="resolve(${i},'NO')">NO</button><button onclick="resolve(${i},'未確定')">未確定</button></div>`;
-}else{
-html+=`<small>${page==="logs"?"獲得":"BEFORE"}</small><p>${esc(x.before)}</p><div class="arrow">↓</div><small>${page==="logs"?"幸福":"AFTER"}</small><p>${esc(x.after)}</p><p class="note">${esc(x.memo)}</p>`;
-}
-html+=`<div class="actions">`;
-if(page==="tasks")html+=`<button onclick="toggle(${i})">${x.done?"↶ 未完了に戻す":"✓ 変換完了"}</button>`;
-if(page==="functions")html+=`<button onclick="useFunction(${i})">数式を実行する</button>`;
-html+=`<button onclick="edit(${i})">編集</button><button onclick="removeItem(${i})">削除</button></div></div>`;
-}
-html+=`<p class="note">記録はこのブラウザ内に保存されます。</p><p class="note">STATE — Design your existence.</p>`;
-document.getElementById("app").innerHTML=html;
-}
-render();
-</script>
-</body>
-</html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f5f4ee"><title>STATE</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#303a34;font:16px -apple-system,BlinkMacSystemFont,sans-serif}header,main{max-width:700px;margin:auto;padding:24px}header{border-bottom:1px solid #ccd4c8}h1{letter-spacing:9px;font-weight:400;font-size:38px;margin:8px 0}h2{font-size:21px}h3{font-size:17px}p{line-height:1.8;white-space:pre-wrap}small,label{color:#657461;font-size:12px}main{padding-bottom:170px}nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#f5f4ee;border-top:1px solid #ccd4c8;padding-bottom:env(safe-area-inset-bottom)}button{font:inherit;cursor:pointer;border:1px solid #ccd4c8;border-radius:8px;padding:10px;background:#fff;color:#405b48}nav{flex-wrap:wrap}nav button{flex:0 0 25%;font-size:10px;padding:12px 1px;border:0;border-radius:0;background:none}nav button.active{background:#dce6d8;font-weight:bold}input,textarea,select{width:100%;font:inherit;border:1px solid #ccd4c8;border-radius:8px;padding:12px;margin:5px 0 12px;background:white;color:inherit}textarea{min-height:65px}.card,details{background:white;border:1px solid #d5ddd0;border-radius:12px;padding:16px;margin:12px 0}.primary{background:#405b48;color:white;width:100%}.formula{font:23px Georgia,serif;background:#e3eadf;padding:18px;border-radius:9px;overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap}.done{background:#e3eadf}summary{cursor:pointer;line-height:1.6;font-weight:600}blockquote{margin:12px 0;border-left:3px solid #8ba08a;padding:10px 14px;background:#f5f4ee;line-height:1.8}.note{font-size:12px;color:#657461}</style></head><body><header><small>LIFE TRANSFORMATION SYSTEM / 2.1</small><h1>STATE</h1><button onclick="go('guide')">はじめに・使い方</button><p>時間を管理せず、存在を設計する。</p></header><main id="app"></main><nav id="nav"></nav><script>
+const key='state-life-v1';const pages=[['self','自己設計'],['functions','数式'],['tasks','状態変換'],['variables','未知数'],['logs','観測'],['background','自律変換'],['axioms','公理'],['guide','ガイド']];let data={};try{data=JSON.parse(localStorage.getItem(key))||{}}catch(e){};for(const [p] of pages)if(!Array.isArray(data[p]))data[p]=[];let page='tasks',editing=null;const fields={self:[['name','設計する変数'],['before','現在の状態'],['after','望む状態']],functions:[['name','数式・行動の名前'],['before','変換前'],['after','変換後']],tasks:[['name','実行する数式'],['before','変換前の状態'],['after','望む変換結果'],['memo','同期座標・期限（任意）']],variables:[['name','未知数 X'],['yes','X = YES の場合'],['no','X = NO の場合'],['independent','結果に依存せず実行できる数式'],['memo','自分を守る条件・期限']],logs:[['name','観測した変化'],['before','獲得したもの'],['after','経験した幸福'],['memo','回復・気づき']],background:[['name','回復・感情の名前'],['before','観測された状態'],['after','望む状態（任意）'],['memo','必要な休息・支援・気づき']]};const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){alert('保存できませんでした')}}function go(p){page=p;editing=null;render();window.scrollTo(0,0)}function add(){let x={...(editing===null?{id:Date.now(),done:false}:data[page][editing])};for(const [k] of fields[page])x[k]=document.getElementById('f-'+k).value.trim();if(!x.name)return alert('名前を入力してください');if(editing===null)data[page].push(x);else data[page][editing]=x;editing=null;save();render()}function edit(i){editing=i;render();window.scrollTo(0,0)}function del(i){if(confirm('削除しますか？')){data[page].splice(i,1);editing=null;save();render()}}function toggle(i){data.tasks[i].done=!data.tasks[i].done;save();render()}function resolve(i,v){data[page][i].result=v;save();render()}function useF(i){let f=data.functions[i];data.tasks.push({id:Date.now(),name:f.name,before:f.before,after:f.after,done:false});save();go('tasks')}
+const axioms=[
+['時間の非実体化','人生を時間の消費ではなく、状態の連続として捉える。','S₀ → S₁ → S₂','時計は社会との同期に使う。人生の価値は経過時間だけで測らない。','設計を3時間する、ではなく構想を図面に変換する。','時間ではなく、変化を生きる。'],
+['自己の連続性','現在と未来の自分を別々の存在として扱わない。','S₀, S₁ ∈ Self','異なる状態も同じ自己の一部として捉える。','勉強は未来の他人への贈り物ではなく自分の知識の更新。','私は私という存在を形成している。'],
+['行動の演算子化','行動は自分または世界の状態を変換する数式である。','S′ = F(S)','行動の名前より、何が変わるかに注目する。','料理：材料→食事。設計：構想→図面。','行動は存在を編集する操作。'],
+['努力の非損失性','努力を失われた快楽の総量として評価しない。','S′ = F努力(S)','努力の負担は実在するが、選ばなかった快楽を逐一数える必要はない。','勉強中に見られなかった動画を損失として数えない。','努力は存在を編集する権限。'],
+['未知数の独立性','他者の数式が未確定でも、自分の数式は実行できる。','S′ = F(S), X = ?','結果に依存しない行動を選択する。','返信を待つ間も読書や入浴を選べる。','未知数は保留しても、人生は保留しない。'],
+['幸福の多解性','幸福には複数の到達可能な解が存在する。','X = YES → F₁ / NO → F₂','条件ごとに望ましい選択肢を用意する。','会えたらデート、会えなければ好きな映画。寂しさも認める。','幸福の解は一つではない。'],
+['存在の自己設計','人生を自分が望む存在の形成として捉える。','S = (K, B, R, …)','知識、身体、関係など望む状態を定義する。','建築の専門性を高めるために読書や設計を選ぶ。','時間を埋めず、存在を設計する。'],
+['変換結果の残存性','行動の価値を得られた幸福と残存する変化で評価する。','F(S) ≈ S または S + ΔS','刺激だけでなく満足や回復が残るかを観測する。','惰性のリールを閉じ、好きな料理を作る。娯楽も価値を持つ。','望む変化が残る数式を選ぶ。'],
+['演算子の選択自由性','望まない状態を生成する数式を繰り返す必要はない。','F₁ → F₂','途中でも操作を切り替えられる。','動画を閉じて本を1ページ開く。','次の数式は選び直せる。'],
+['関係性の非消滅性','物理的な接触がないことは関係性の消滅を意味しない。','R = (愛情, 信頼, 記憶, …)','会っていないことだけで愛情の消滅を推定しない。ただし関係には双方の働きかけが必要。','デートの思い出は帰宅しても残る。','会えないことと愛されないことは別。'],
+['距離の非同一性','空間的距離と心理的距離は異なる変数である。','d物理 ≠ d心理','距離だけで関係の質を決めない。','遠距離でも通話や気遣いでつながりを育てる。','距離は関係性の全てではない。'],
+['自律的状態変換','意思とは独立して進行する状態変換が存在する。','S′ = Fauto(S)','身体の修復や心理的適応は意識的な操作だけで起きるものではない。','失恋後の回復や傷の修復。必要なら治療や相談を組み合わせる。','自分で解かなくても進む数式がある。'],
+['回復過程の不可省略性','回復には必要な過程があり、強制的に完了させなくてよい。','S₀ → S₁ → … → Sₙ','回復の速度には限界があり、時間の測定にも意味がある。','怪我や失恋の回復を締切や達成率で評価しない。','回復を急がなくていい。'],
+['感情の観測性','感情は自己の状態や欲求を観測する情報である。','e = S望む − S実際','感情は手がかりであり、必ずしも現実の正確な測定値ではない。','寂しさからつながりを求めていることに気づく。','感情は排除する敵ではない。'],
+['未観測苦痛の非加算性','予測した苦痛と観測された苦痛を区別する。','P = P実際 + P予測','まだ経験していない苦痛を確定した事実として扱わない。','あと30日寂しいと決めつけず、今の寂しさを認める。','未来の苦痛を先払いしない。'],
+['感情の共存性','負の感情は正の感情の存在を否定しない。','S = (寂しさ, 幸福, 愛情, …)','心は一つの数値ではなく複数の状態として捉えられる。','彼氏に会えなくて寂しくても料理は楽しめる。','寂しさと幸福は共存できる。'],
+['未解決状態の許容性','未解決の変数を保持したまま他の状態変換を実行できる。','F学習(L,K) = (L,K + ΔK)','問題を全て解決するまで生活を止めなくてよい。休むことも選択できる。','寂しいまま読書する、泣く、眠る。','すべてを解いてから生きる必要はない。']];
+function openAxiom(n){go("axioms");const el=document.getElementById("axiom-"+n);if(el){el.open=true;el.scrollIntoView({block:"start"})}}
+function render(){document.getElementById('nav').innerHTML=pages.map(([p,n])=>`<button class="${p===page?'active':''}" onclick="go('${p}')">${n}</button>`).join('');let h=`<small>STATE / ${String(pages.findIndex(x=>x[0]===page)+1).padStart(2,'0')}</small><h2>${pages.find(x=>x[0]===page)[1]}</h2>`;if(page==='guide'){document.getElementById('app').innerHTML=`<small>GUIDE / START HERE</small><h2>時間ではなく、変化を生きる。</h2><div class="card"><h3>STATEとは</h3><p>先延ばしや返信待ちの苦しさから生まれた、時間管理ではなく状態変換を中心とする手帳です。時間を独立した実体として扱わないという思考上の仮定を採用し、人生を状態とその変化として捉えます。相対性理論は時間の不存在を証明していません。以下の数式も科学的法則ではなく、考え方を整理する概念モデルです。</p><div class="formula">S′ = F(S)</div><p>S：変換前の状態<br>F：行動という演算子<br>S′：変換後の状態</p><p>勉強なら未知から知識へ、設計なら構想から図面へ、睡眠なら疲労から回復へ。努力を失われた快楽の総量として数えず、望む変化を選びます。時計は約束や締切を守るための同期座標として使います。</p></div><div class="card"><h3>基本の使い方</h3><p>① 自己設計で望む状態を決める。<br>② 数式に繰り返し使う行動を登録する。<br>③ 状態変換で実行したい行動を登録し、実現したら変換完了を押す。<br>④ 未確定の予定は未知数へ分離する。<br>⑤ 観測で実際の変化や幸福を記録する。<br>⑥ 回復や感情は自律変換へ。無理に完了させない。</p><p>すべてのページを毎日埋める必要はありません。</p></div><details><summary>自己設計の使い方</summary><p>例：知識｜建築を学んでいる → 専門性を深めたい。</p><button onclick="go('self')">自己設計を開く</button></details><details><summary>数式の使い方</summary><p>例：読書｜未知 → 新しい知識。登録後「数式を実行する」で状態変換へ追加。</p><button onclick="go('functions')">数式を開く</button></details><details><summary>状態変換の使い方</summary><p>例：卒業設計｜構想 → 平面図。期限は任意。実現したら変換完了。</p><button onclick="go('tasks')">状態変換を開く</button></details><details><summary>未知数の使い方</summary><p>例：会えるか X。YESならデート、NOなら映画。独立して料理を楽しむ。自分の予定を守る条件も記入。</p><button onclick="go('variables')">未知数を開く</button></details><details><summary>観測の使い方</summary><p>例：新しい知識を得た、おいしい食事を楽しんだ、疲れが和らいだ。</p><button onclick="go('logs')">観測を開く</button></details><details><summary>自律変換の使い方</summary><p>例：寂しさを感情センサーで記録。失恋や怪我の回復には必要な過程がある。必要なら治療や相談を選ぶ。</p><button onclick="go('background')">自律変換を開く</button></details><details><summary>公理の使い方</summary><p>全17公理をタップして展開。数式・解説・具体例を読む。</p><button onclick="go('axioms')">公理を開く</button></details><div class="card"><h3>悩みから公理を探す</h3><h3>先延ばし</h3><p>辛い秒数を数える代わりに、望む状態への操作を一つ選ぶ。</p><div class="actions"><button onclick="openAxiom(1)">第1公理</button><button onclick="openAxiom(2)">第2公理</button><button onclick="openAxiom(3)">第3公理</button><button onclick="openAxiom(4)">第4公理</button><button onclick="openAxiom(7)">第7公理</button></div><h3>リール動画</h3><p>望む変化や満足が得られているか観測し、必要なら数式を切り替える。</p><div class="actions"><button onclick="openAxiom(8)">第8公理</button><button onclick="openAxiom(9)">第9公理</button></div><h3>返信待ち</h3><p>未知数を保留し、自分の生活は保留しない。</p><div class="actions"><button onclick="openAxiom(5)">第5公理</button><button onclick="openAxiom(6)">第6公理</button></div><h3>遠距離恋愛</h3><p>距離と愛情を区別し、寂しさも認める。</p><div class="actions"><button onclick="openAxiom(10)">第10公理</button><button onclick="openAxiom(11)">第11公理</button><button onclick="openAxiom(15)">第15公理</button><button onclick="openAxiom(16)">第16公理</button></div><h3>失恋・怪我</h3><p>回復を急がず、必要な支援を受ける。</p><div class="actions"><button onclick="openAxiom(12)">第12公理</button><button onclick="openAxiom(13)">第13公理</button></div><h3>寂しさ・不安</h3><p>感情を観測し、未解決のまま他の幸福も経験する。</p><div class="actions"><button onclick="openAxiom(14)">第14公理</button><button onclick="openAxiom(15)">第15公理</button><button onclick="openAxiom(16)">第16公理</button><button onclick="openAxiom(17)">第17公理</button></div></div><div class="card"><h3>保存について</h3><p>記録は端末のブラウザ内に保存されます。ブラウザデータの削除や端末変更で失われる可能性があります。公開リポジトリには個人的な記録を書き込まないでください。</p></div>`;return}if(page==='axioms'){h+='<p>THE AXIOMS OF STATE — 全17公理</p><p class="note">物理学・数学・心理学を応用した人生哲学。数式は概念モデルであり、科学的に証明された法則ではありません。</p>'+axioms.map((a,i)=>`<details id="axiom-${i+1}"><summary>第${i+1}公理｜${a[0]}</summary><p>${a[1]}</p><div class="formula">${a[2]}</div><h3>原理・解説</h3><p>${a[3]}</p><h3>具体例・日常への応用</h3><p>${a[4]}</p><blockquote>${a[5]}</blockquote></details>`).join('');document.getElementById('app').innerHTML=h;return}if(page==='tasks')h+=`<div class="formula">S′ = F(S)<p>変換完了 ${data.tasks.filter(x=>x.done).length} / ${data.tasks.length}</p></div>`;if(page==='variables')h+='<div class="formula">X ∈ { YES, NO }</div>';if(page==='logs')h+='<div class="formula">ΔS = S′ − S</div>';if(page==='background')h+='<div class="formula">Fauto(S)</div><p>回復はノルマではない。感情は観測するだけでもよい。</p><div class="card"><label>感情センサー</label><select id="emotion" onchange="sense()"><option>寂しさ</option><option>不安</option><option>悲しみ</option><option>怒り</option><option>幸福</option><option>安心</option></select><p id="signal">つながりを求めている可能性があります。</p><button onclick="recordEmotion()">感情を記録する</button></div>';let x=editing===null?{}:data[page][editing];h+='<div class="card"><small>'+ (editing===null?'NEW ENTRY':'EDIT ENTRY')+'</small>';for(const [k,l] of fields[page])h+=`<p><label for="f-${k}">${l}</label>${k==='name'?`<input id="f-${k}" value="${esc(x[k])}">`:`<textarea id="f-${k}">${esc(x[k])}</textarea>`}</p>`;h+=`<button class="primary" onclick="add()">${editing===null?'＋ 登録する':'変更を保存'}</button></div>`;data[page].forEach((x,i)=>{h+=`<div class="card ${x.done?'done':''}"><h3>${esc(x.name)}</h3>`;for(const [k,l] of fields[page].slice(1))if(x[k])h+=`<small>${l}</small><p>${esc(x[k])}</p>`;if(page==='variables'||page==='background'){let opts=page==='variables'?['YES','NO','未確定']:['観測中','回復を感じる','支援を求める'];h+=`<p>状態：${esc(x.result||opts[opts.length===3&&page==='variables'?2:0])}</p><div class="actions">${opts.map(v=>`<button onclick="resolve(${i},'${v}')">${v}</button>`).join('')}</div>`}h+='<div class="actions">';if(page==='tasks')h+=`<button onclick="toggle(${i})">${x.done?'未完了に戻す':'✓ 変換完了'}</button>`;if(page==='functions')h+=`<button onclick="useF(${i})">数式を実行する</button>`;h+=`<button onclick="edit(${i})">編集</button><button onclick="del(${i})">削除</button></div></div>`});h+='<p class="note">記録は端末内に保存されます。</p>';document.getElementById('app').innerHTML=h}const signals={'寂しさ':'つながりを求めている可能性があります。','不安':'不確実性への反応かもしれません。','悲しみ':'大切なものへの思いが観測されました。','怒り':'価値観や境界との不一致かもしれません。','幸福':'望ましい経験が観測されました。','安心':'安定した状態が観測されました。'};function sense(){document.getElementById('signal').textContent=signals[document.getElementById('emotion').value]}function recordEmotion(){let e=document.getElementById('emotion').value;data.background.push({id:Date.now(),name:e,before:signals[e],result:'観測中'});save();render()}render();</script></body></html>
